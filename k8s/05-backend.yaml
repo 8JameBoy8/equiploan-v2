@@ -28,7 +28,7 @@ metadata:
   name: backend
   namespace: equiploan
 spec:
-  replicas: 1
+  # ไม่ใส่ replicas เพราะ HPA (07-backend-hpa.yaml) เป็นคนกำหนดจำนวน Pod
   selector:
     matchLabels:
       app: backend
@@ -47,6 +47,11 @@ spec:
             preStop:
               sleep:
                 seconds: 5
+          resources:
+            requests:
+              cpu: 100m # จองไว้ 0.1 core และเป็นฐานที่ HPA ใช้คิด %
+            limits:
+              cpu: 500m # ใช้ได้ไม่เกินครึ่ง core
           ports:
             - containerPort: 4000
           envFrom:

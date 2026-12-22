@@ -242,7 +242,8 @@ kubectl apply -f k8s/00-namespace.yaml -f k8s/01-config.yaml -f k8s/02-secret.ya
 kubectl rollout status statefulset/db -n equiploan
 kubectl apply -f k8s/04-db-init.yaml
 kubectl wait --for=condition=complete job/db-init -n equiploan --timeout=120s
-kubectl apply -f k8s/05-backend.yaml -f k8s/06-frontend.yaml
+kubectl apply -f k8s/extra/metrics-server.yaml
+kubectl apply -f k8s/05-backend.yaml -f k8s/06-frontend.yaml -f k8s/07-backend-hpa.yaml
 ```
 4. เปิด http://localhost:30080
 
@@ -250,6 +251,15 @@ kubectl apply -f k8s/05-backend.yaml -f k8s/06-frontend.yaml
 - เพิ่มอุปกรณ์สมมติ 10 ชิ้น: `kubectl exec -n equiploan deploy/backend -- node scripts/db-seed.js`
 - ดูว่าดึง image มารัน Pod อย่างไร: `kubectl describe pod -l app=backend -n equiploan` (หัวข้อ Events)
 - ลบทั้งหมด **รวมข้อมูลและรูป**: `kubectl delete namespace equiploan`
+
+ดู Automated Scaling (backend เพิ่มจาก 2 เป็น 4 Pod แล้วลดกลับเอง) เปิด 2 หน้าต่าง
+```
+kubectl get hpa backend -n equiploan --watch
+```
+```
+kubectl apply -f k8s/extra/load-test.yaml
+```
+ตัวจำลองรัน 90 วินาทีแล้วลบตัวเอง (รอราว 1 นาทีหลังจบก่อนสั่งซ้ำ) จำนวน Pod เริ่มเพิ่มในราว 1 นาที
 
 หลังแก้โค้ด (เฉพาะเจ้าของบัญชี Docker Hub) ให้เพิ่มเลขเวอร์ชันทุกครั้ง ห้ามใช้เลขเดิมซ้ำ เช่น backend 1.0.2
 ```

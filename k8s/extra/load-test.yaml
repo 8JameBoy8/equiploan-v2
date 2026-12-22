@@ -1,0 +1,47 @@
+# จำลองคนใช้เยอะ 90 วินาที เพื่อดู HPA เพิ่ม Pod (ใช้ทดสอบ/โชว์เท่านั้น จบแล้วลบตัวเอง)
+# ส่งคำขอล็อกอินด้วยรหัสผิด เพราะการตรวจ hash รหัสผ่านใช้ CPU มาก ไม่แก้ข้อมูลใดๆ
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-test
+  namespace: equiploan
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120 # กันไม่ให้รันค้าง
+  ttlSecondsAfterFinished: 60
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load-test
+          image: 8jameboy8/equiploan-v2-backend:1.0.1
+          env:
+            - name: ADMIN_EMAIL
+              valueFrom:
+                configMapKeyRef:
+                  name: backend-config
+                  key: ADMIN_EMAIL
+          command:
+            - node
+            - -e
+            - |
+              const body = JSON.stringify({ email: process.env.ADMIN_EMAIL, password: 'wrong-password' });
+              const headers = { 'content-type': 'application/json', connection: 'close' };
+              const end = Date.now() + 90000;
+              const count = {};
+              // คนหนึ่งคน: ส่งคำขอต่อเนื่องจนหมดเวลา
+              async function user() {
+                while (Date.now() < end) {
+                  let result;
+                  try {
+                    const res = await fetch('http://backend:4000/api/auth/login', { method: 'POST', headers, body });
+                    await res.text();
+                    result = res.status;
+                  } catch (err) {
+                    result = 'error';
+                  }
+                  count[result] = (count[result] || 0) + 1;
+                }
+              }
+              // จำลอง 8 คนพร้อมกัน (401 = ตอบปกติว่ารหัสผิด)
+              Promise.all(Array.from({ length: 8 }, user)).then(() => console.log(count));
