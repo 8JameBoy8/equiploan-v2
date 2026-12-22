@@ -228,3 +228,33 @@ docker compose --env-file .env.docker exec backend npm run db:seed
 - `db-init` แสดงสถานะ Exited (0) เป็นเรื่องปกติ เพราะสร้างตารางเสร็จแล้วจบ
 - **ห้ามใส่ `-v` ต่อท้าย `down`** ถ้าไม่ต้องการลบข้อมูลและรูปทั้งหมดใน Docker
 - เปลี่ยน `POSTGRES_PASSWORD` หรือ `ADMIN_PASSWORD` ใน `.env.docker` ภายหลัง ไม่เปลี่ยนรหัสที่สร้างไว้แล้ว
+
+## รันบน Kubernetes ใน Docker Desktop (ทดสอบ)
+
+เปิด Settings → Kubernetes แบบ kubeadm ก่อน ถ้า `kubectl` ขึ้น `certificate signed by unknown authority`
+ให้เช็กว่าโปรแกรมป้องกันไวรัสสแกน HTTPS ที่ `127.0.0.1:6443` อยู่หรือไม่
+
+1. ไม่ต้อง build เอง Kubernetes จะดึง image สาธารณะจาก Docker Hub บัญชี `8jameboy8` ให้
+2. คัดลอก `k8s/02-secret.yaml.example` เป็น `k8s/02-secret.yaml` แล้วแก้ค่า `CHANGE_ME` (ห้าม commit)
+3. ส่งไฟล์ตามลำดับ ต้องสร้างตารางเสร็จก่อนเปิด backend
+```
+kubectl apply -f k8s/00-namespace.yaml -f k8s/01-config.yaml -f k8s/02-secret.yaml -f k8s/03-postgres.yaml
+kubectl rollout status statefulset/db -n equiploan
+kubectl apply -f k8s/04-db-init.yaml
+kubectl wait --for=condition=complete job/db-init -n equiploan --timeout=120s
+kubectl apply -f k8s/05-backend.yaml -f k8s/06-frontend.yaml
+```
+4. เปิด http://localhost:30080
+
+- ดูสถานะ: `kubectl get pods -n equiploan`
+- เพิ่มอุปกรณ์สมมติ 10 ชิ้น: `kubectl exec -n equiploan deploy/backend -- node scripts/db-seed.js`
+- ดูว่าดึง image มารัน Pod อย่างไร: `kubectl describe pod -l app=backend -n equiploan` (หัวข้อ Events)
+- ลบทั้งหมด **รวมข้อมูลและรูป**: `kubectl delete namespace equiploan`
+
+หลังแก้โค้ด (เฉพาะเจ้าของบัญชี Docker Hub) ให้เพิ่มเลขเวอร์ชันทุกครั้ง ห้ามใช้เลขเดิมซ้ำ เช่น backend 1.0.2
+```
+docker build -f backend/Dockerfile -t 8jameboy8/equiploan-v2-backend:1.0.2 .
+docker push 8jameboy8/equiploan-v2-backend:1.0.2
+```
+แล้วแก้เลขใน `k8s/04-db-init.yaml` และ `k8s/05-backend.yaml` ก่อนสั่ง `kubectl apply -f k8s/05-backend.yaml`
+(image เป็นสาธารณะ ต้องไม่มีค่าลับอยู่ข้างใน)

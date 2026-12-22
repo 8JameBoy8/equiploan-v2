@@ -1,0 +1,78 @@
+# พื้นที่เก็บรูป (ตอนมี 2 ตัวคนละเครื่อง จะเปลี่ยนเป็น NFS)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+  namespace: equiploan
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+# ชื่อต้องเป็น backend เพราะ image ของ frontend ส่ง /api ไปที่ http://backend:4000
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: equiploan
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 4000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: equiploan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: backend
+          image: 8jameboy8/equiploan-v2-backend:1.0.1
+          imagePullPolicy: IfNotPresent # ไม่มีในเครื่องค่อยดึงจาก Docker Hub
+          # ก่อนปิด Pod เก่า รอ 5 วินาทีให้คำขอที่ค้างอยู่เสร็จ และให้คำขอใหม่ไปที่ Pod ใหม่
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          ports:
+            - containerPort: 4000
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secret
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/uploads
+          # เช็ก DB ด้วย: ไม่ผ่าน = หยุดส่งงานมาที่ Pod นี้
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 4000
+            periodSeconds: 5
+            timeoutSeconds: 3
+          # ไม่เช็ก DB: ไม่ผ่าน = รีสตาร์ต container
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 4000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads

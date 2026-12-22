@@ -4,10 +4,11 @@
 อ่านง่าย และมี comment สั้นๆ
 
 ## เฟสปัจจุบัน
-- พัฒนาและรันบนเครื่อง Windows เท่านั้น เป้าหมายคือให้ FE, BE, DB ทำงานร่วมกันได้
+- พัฒนาบนเครื่อง Windows เป้าหมายคือให้ FE, BE, DB ทำงานร่วมกันได้
 - ทดลองรันด้วย Docker Compose บนเครื่องเดียวได้ (Dockerfile แยก FE/BE, compose.yaml)
-- ห้ามสร้าง manifests ของ Kubernetes หรืออะไรที่เกี่ยวกับการ deploy/VM
-  จนกว่าฉันจะสั่ง (docs/infrastructure.md เป็นแบบร่างคร่าวๆ เท่านั้น)
+- เริ่มเฟส Kubernetes แล้ว (อาจารย์เห็นชอบ): k3s, nginx, WireGuard, NFS, Ansible บน VM
+  ตามลำดับใน docs/infrastructure.md ทำทีละขั้น สรุปแผนและรอฉันยืนยันก่อนทุกขั้น
+- ไฟล์ manifests อยู่ใน k8s/ ห้าม deploy หรือสร้าง VM จนกว่าฉันจะสั่ง
 - PostgreSQL รันบนเครื่อง ให้ถามฉันก่อนว่าจะติดตั้งตรงหรือรันด้วย docker run
 
 ## สถาปัตยกรรม (แยกกันชัดเจน 3 ส่วน)
@@ -57,6 +58,6 @@
 - แสดงคำสั่งก่อนรัน และห้ามลบหรือแก้สิ่งที่ไม่ใช่ของโปรเจกต์นี้
 - หลังจบแต่ละเฟส เพิ่มบันทึกลง docs/ai-usage-log.md ว่าสร้างอะไรและมนุษย์ต้องตรวจอะไร
 
-## เฟสถัดไป (ยังไม่ต้องทำ)
-- Kubernetes deploy ตามสไลด์วิชา: ConfigMap/Secret,
+## เฟส Kubernetes
+- deploy ตามสไลด์วิชา: ConfigMap/Secret,
   PVC สำหรับ DB และโฟลเดอร์รูป, health probes

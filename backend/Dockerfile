@@ -21,3 +21,6 @@ RUN mkdir -p /data/uploads && chown node:node /data/uploads
 USER node
 EXPOSE 4000
 CMD ["node", "src/server.js"]
+
+#docker compose --env-file .env.docker up -d --build
+#docker compose --env-file .env.docker down

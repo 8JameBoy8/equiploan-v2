@@ -1,0 +1,22 @@
+# งานครั้งเดียว: สร้างตารางจาก db/schema.sql (ต้องเสร็จก่อนเปิด backend)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-init
+  namespace: equiploan
+spec:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: 600 # ลบ Job ทิ้งเองหลังจบ 10 นาที จะได้สั่งซ้ำได้
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: db-init
+          image: 8jameboy8/equiploan-v2-backend:1.0.1
+          imagePullPolicy: IfNotPresent
+          command: ["node", "scripts/db-init.js"]
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secret

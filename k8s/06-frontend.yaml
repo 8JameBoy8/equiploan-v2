@@ -1,0 +1,57 @@
+# หน้าเว็บ: เปิดออกนอก cluster ที่พอร์ต 30080 ของเครื่อง
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: equiploan
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 3000
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: equiploan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: 8jameboy8/equiploan-v2-frontend:1.0.0
+          imagePullPolicy: IfNotPresent
+          # ก่อนปิด Pod เก่า รอ 5 วินาทีให้คำขอที่ค้างอยู่เสร็จ และให้คำขอใหม่ไปที่ Pod ใหม่
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          ports:
+            - containerPort: 3000
+          env:
+            # Kubernetes ตั้ง HOSTNAME เป็นชื่อ Pod ได้ จึงกำหนดเองให้รับจากทุกช่องทาง
+            - name: HOSTNAME
+              value: "0.0.0.0"
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: 3000
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3

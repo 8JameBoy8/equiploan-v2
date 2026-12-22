@@ -1,0 +1,5 @@
+# namespace = ห้องแยกสำหรับของโปรเจกต์นี้ ไม่ปนกับของระบบ
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: equiploan

@@ -1,7 +1,7 @@
 # การออกแบบ Infrastructure — equiploan
 
-สถานะ: **แบบร่างคร่าวๆ** ตอนนี้ทีมโฟกัสการรันด้วย Docker บนเครื่องเดียวก่อน (ดู README)
-ยังไม่ได้สร้าง VM, manifest หรือ playbook และยังไม่ได้ทดสอบแบบนี้จริง ค่า RAM/CPU/ดิสก์เป็นค่าประมาณ
+สถานะ: **เริ่มลงมือแล้ว** มี manifests ชุดแรกใน `k8s/` สำหรับรันบน VM4 เครื่องเดียว (หัวข้อ 11 ข้อ 2)
+ทดสอบบน Kubernetes ของ Docker Desktop ผ่านแล้ว ยังไม่ได้สร้าง VM หรือ playbook ค่า RAM/CPU/ดิสก์เป็นค่าประมาณ
 
 หลักการ: ใช้แต่ละเครื่องมือในระดับพื้นฐาน และทุกคนในทีมต้องอธิบายเหตุผลได้
 
@@ -38,13 +38,13 @@ flowchart TB
 
 | VM | หน้าที่ | IP ใน WireGuard | CPU | RAM | ดิสก์ |
 |---|---|---|---|---|---|
-| VM1 | nginx: reverse proxy + load balancer | 10.10.0.1 | 1 | 1 GB | 15 GB |
+| VM1 | nginx: reverse proxy + load balancer | 10.10.0.1 | 1 | 2 GB | 15 GB |
 | VM2 | k3s agent: FE + BE | 10.10.0.2 | 2 | 2 GB | 20 GB |
 | VM3 | k3s agent: FE + BE | 10.10.0.3 | 2 | 2 GB | 20 GB |
 | VM4 | k3s server, PostgreSQL, NFS | 10.10.0.4 | 2 | 4 GB | 30 GB |
 | เครื่องทีม | ผู้ดูแล คนละ 1 key | 10.10.0.11–14 | - | - | - |
 
-รวม RAM ประมาณ 9 GB จากเครื่องที่มี 32 GB
+รวม RAM ประมาณ 10 GB จากเครื่องที่มี 32 GB
 
 ## 2. หน้าที่ของแต่ละเครื่องมือ
 
@@ -219,10 +219,10 @@ VM1 และ VM4 เป็นจุดเดียวที่ล่มแล�
 
 ## 14. สิ่งที่ต้องตัดสินใจ
 
-- [ ] โปรแกรมสร้าง VM (VirtualBox, VMware, Hyper-V) และ OS (เสนอ Ubuntu Server LTS)
+- [x] โปรแกรมสร้าง VM และ OS: VirtualBox 7.2.24 + Ubuntu Server 26.04.1 LTS
 - [ ] รูปแบบ network ของ VM: ถ้าเพื่อนต้องเข้าจากเครื่องอื่น ต้องเข้าถึงพอร์ต WireGuard ของ VM ได้ (เช่น bridged)
 - [ ] ทดสอบว่า WSL เข้าถึงเครือข่าย WireGuard ได้ หรือใช้ VM Linux รัน Ansible
-- [ ] ที่เก็บ image: Docker Hub, GHCR หรือ import เข้า node เอง
+- [x] ที่เก็บ image: Docker Hub บัญชี `8jameboy8` แบบสาธารณะ
 - [ ] HTTP หรือ HTTPS แบบ self-signed
 - [ ] วันที่อาจารย์ให้เริ่มส่วน deploy
-- [ ] เพิ่ม nginx, WireGuard, Ansible, NFS ลงใน `CLAUDE.md` เมื่ออาจารย์เห็นชอบ
+- [x] เพิ่ม nginx, WireGuard, Ansible, NFS ลงใน `CLAUDE.md` (อาจารย์เห็นชอบแล้ว)
